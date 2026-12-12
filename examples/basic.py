@@ -9,7 +9,7 @@ import os
 
 import nodriver as uc
 
-from nodriver_turnstile import solve_turnstile
+from nodriver_turnstile import solve_turnstile, watch_turnstile
 
 API_KEY = os.environ["PEAK_API_KEY"]
 TARGET = "https://your-target.example/login"
@@ -21,10 +21,13 @@ PROXY = None
 
 async def main():
     browser = await uc.start()
-    tab = await browser.get(TARGET)
+    tab = await browser.get("about:blank")
+    # Records turnstile.render() calls so the page's own callback gets the token.
+    await watch_turnstile(tab)
+    await tab.get(TARGET)
 
     result = await solve_turnstile(tab, API_KEY, proxy=PROXY)
-    print(f"solved in {result.elapsed:.1f}s, cost ${result.cost}")
+    print(f"solved in {result.elapsed:.1f}s, cost ${result.cost}, callback ran: {result.callback_ran}")
 
     # Token is already in the widget's hidden input. Submit however the page wants.
     submit = await tab.select("button[type=submit]")
